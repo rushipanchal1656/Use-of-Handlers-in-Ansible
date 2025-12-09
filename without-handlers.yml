@@ -1,0 +1,38 @@
+---
+ - name: Deployment of nginx server without handlers
+   hosts: webserver
+   become: yes
+
+
+   vars:
+    web_pkg: nginx
+    web_service: nginx
+    web_default_file: /usr/share/nginx/html/
+    web_conf_file: /etc/nginx/conf.d/custom.conf
+    
+
+   tasks:
+     - name: Install nginx 
+       ansible.builtin.dnf:
+        name: "{{ web_pkg }}"
+        state: present
+     - name: start and Enable nginx service
+       ansible.builtin.systemd_service:
+        name: "{{ web_service }}"
+        state: started
+        enabled: true
+     - name: edit nginx configuration file
+       ansible.builtin.blockinfile:   
+        path: "{{ web_conf_file }}"
+        create: yes
+        block: |
+          server{
+            listen 80;
+            root "{{web_default_file}}";
+            index index.html;
+            }
+          }
+     - name: deploy custom html page on webserver
+       ansible.builtin.copy:
+          dest: "{{ web_default_file}}/index.html"
+          content: "<h1> Welcome to nginx server deployed by Ansible without handlers </h1>"
